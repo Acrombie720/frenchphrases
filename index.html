@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>French Phrase Practice</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0;}
+body{font-family:system-ui,-apple-system,sans-serif;background:#f5f4f0;color:#1a1a18;padding:16px;max-width:680px;margin:0 auto;}
+h1{font-size:18px;font-weight:500;margin-bottom:12px;}
+.mode-toggle{display:flex;background:#e8e6e0;border-radius:99px;padding:3px;margin-bottom:16px;gap:3px;}
+.mode-btn{flex:1;font-size:13px;padding:8px 12px;border-radius:99px;border:none;background:transparent;color:#666;cursor:pointer;font-family:inherit;transition:all .15s;text-align:center;}
+.mode-btn.on{background:#fff;color:#1a1a18;font-weight:500;box-shadow:0 1px 3px rgba(0,0,0,0.1);}
+.stats{display:flex;gap:8px;margin-bottom:16px;}
+.stat{flex:1;background:#fff;border:0.5px solid #e0dfd8;border-radius:12px;padding:12px;text-align:center;}
+.stat-n{font-size:22px;font-weight:500;}
+.stat-l{font-size:11px;color:#888;margin-top:2px;}
+.filter-scroll{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:16px;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
+.filter-scroll::-webkit-scrollbar{display:none;}
+.fbtn{flex-shrink:0;font-size:12px;padding:7px 14px;border-radius:99px;border:0.5px solid #ccc;background:#fff;color:#555;cursor:pointer;font-family:inherit;}
+.fbtn.on{background:#1a1a18;color:#fff;border-color:#1a1a18;}
+.group-label{font-size:11px;font-weight:500;letter-spacing:.06em;color:#999;margin:16px 0 8px;}
+.card{width:100%;margin-bottom:10px;background:#fff;border:0.5px solid #e0dfd8;border-radius:12px;padding:14px 16px;cursor:pointer;transition:background .15s;}
+.card.done{background:#f0f4f0;border-color:#c8dfc8;}
+.primary{font-size:15px;line-height:1.5;margin-bottom:2px;}
+.hl{color:#185FA5;font-style:italic;}
+.reveal{font-size:14px;line-height:1.5;margin-top:8px;padding-top:8px;border-top:0.5px solid #e8e6e0;}
+.tap{font-size:12px;color:#aaa;margin-top:6px;}
+.badge{display:inline-block;font-size:10px;font-weight:500;padding:2px 7px;border-radius:99px;margin-bottom:6px;letter-spacing:.03em;}
+.badge-fr{background:#dceeff;color:#0c447c;}
+.badge-en{background:#fde8cc;color:#633806;}
+.reset-btn{font-size:12px;padding:7px 16px;border-radius:99px;border:0.5px solid #ccc;background:#fff;color:#666;cursor:pointer;font-family:inherit;display:block;margin:16px auto 0;}
+</style>
+</head>
+<body>
+<h1>French phrase practice</h1>
+
+<div class="mode-toggle">
+  <button class="mode-btn on" id="btn-fr" onclick="setMode('fr')">French → English</button>
+  <button class="mode-btn" id="btn-en" onclick="setMode('en')">English → French</button>
+</div>
+
+<div class="stats">
+  <div class="stat"><div class="stat-n" id="s-rev">0</div><div class="stat-l">revealed</div></div>
+  <div class="stat"><div class="stat-n" id="s-left">100</div><div class="stat-l">remaining</div></div>
+</div>
+
+<div class="filter-scroll" id="filters"></div>
+<div id="cards"></div>
+<button class="reset-btn" onclick="resetAll()">Reset progress</button>
+
+<script>
+const CATS=[
+  {id:"all",label:"All"},
+  {id:"plans",label:"Plans"},
+  {id:"mood",label:"Mood"},
+  {id:"opinion",label:"Opinions"},
+  {id:"emotion",label:"Emotions"},
+  {id:"agreement",label:"Agreement"},
+  {id:"social",label:"Social"},
+  {id:"time",label:"Time"},
+  {id:"fillers",label:"Fillers"},
+  {id:"network",label:"Networking"},
+  {id:"compare",label:"Comparisons"},
+];
+
+const DATA=[
+  {cat:"plans",tag:"Making plans",items:[
+    {fr:"— <span class='hl'>Tu fais quoi ce week-end ?</span> <span class='hl'>Tu as un truc de prévu ?</span>",en:"— What are you doing this weekend? Do you have plans?"},
+    {fr:"— <span class='hl'>Pas encore</span>. <span class='hl'>Ça te dit</span> d'aller boire un verre ?",en:"— Not yet. Do you fancy grabbing a drink?"},
+    {fr:"— <span class='hl'>Je suis partant(e)</span> ! <span class='hl'>On se retrouve où ? À quelle heure ?</span>",en:"— I'm up for it! Where should we meet? At what time?"},
+    {fr:"— <span class='hl'>J'ai hâte</span> — ça fait longtemps qu'on ne s'est pas vus.",en:"— I can't wait — it's been ages since we've seen each other."},
+    {fr:"<span class='hl'>Tu es dispo</span> samedi soir ou tu es <span class='hl'>débordé(e)</span> ?",en:"Are you free Saturday evening or are you really busy?"},
+    {fr:"— <span class='hl'>Je suis libre</span> à partir de 18h. <span class='hl'>Tu veux venir</span> chez moi ?",en:"— I'm free from 6pm. Do you want to come to mine?"},
+    {fr:"— <span class='hl'>Je peux pas venir</span> ce soir. <span class='hl'>On verra</span> la semaine prochaine ?",en:"— I can't make it tonight. Shall we see about next week?"},
+    {fr:"<span class='hl'>Ça te dit</span> de venir avec nous ? <span class='hl'>On y va</span> dans une heure.",en:"Do you fancy coming with us? We're leaving in an hour."},
+    {fr:"— <span class='hl'>Je suis preneur/preneuse</span> ! Envoie-moi l'adresse.",en:"— I'm interested! Send me the address."},
+    {fr:"<span class='hl'>On se tient au courant</span> — <span class='hl'>envoie-moi un message</span>.",en:"We'll keep in touch — send me a message."},
+  ]},
+  {cat:"mood",tag:"Mood & wants",items:[
+    {fr:"<span class='hl'>J'ai envie de</span> rester à la maison — <span class='hl'>j'ai la flemme</span> de sortir.",en:"I feel like staying home — I can't be bothered to go out."},
+    {fr:"<span class='hl'>J'ai pas envie</span>. <span class='hl'>De toute façon</span>, ça ne m'intéresse pas.",en:"I don't feel like it. Anyway, it doesn't interest me."},
+    {fr:"<span class='hl'>J'en ai marre</span> de ce projet — ça dure <span class='hl'>depuis</span> trois semaines.",en:"I'm fed up with this project — it's been going on for three weeks."},
+    {fr:"<span class='hl'>Je viens de</span> rentrer — je suis épuisé(e).",en:"I've just got home — I'm exhausted."},
+    {fr:"<span class='hl'>J'ai la flemme</span> de cuisiner. <span class='hl'>Ça te dit</span> de commander une pizza ?",en:"I can't be bothered to cook. Do you fancy ordering a pizza?"},
+    {fr:"<span class='hl'>Je suis débordé(e)</span> cette semaine — <span class='hl'>j'ai pas envie</span> de rajouter quoi que ce soit.",en:"I'm swamped this week — I don't feel like adding anything else."},
+    {fr:"<span class='hl'>J'ai envie de</span> changer de boulot mais <span class='hl'>j'ai la flemme</span> de faire les démarches.",en:"I want to change jobs but I can't be bothered with all the steps."},
+    {fr:"<span class='hl'>Je viens de</span> finir ma réunion. <span class='hl'>J'ai bien envie</span> d'un café.",en:"I've just finished my meeting. I really fancy a coffee."},
+    {fr:"<span class='hl'>De toute façon</span>, <span class='hl'>j'ai pas envie</span> de discuter de ça maintenant.",en:"Anyway, I don't feel like discussing that now."},
+    {fr:"<span class='hl'>J'en ai marre</span> — <span class='hl'>si seulement</span> les choses étaient plus simples.",en:"I'm fed up — if only things were simpler."},
+  ]},
+  {cat:"opinion",tag:"Opinions",items:[
+    {fr:"<span class='hl'>À mon avis</span>, c'est <span class='hl'>beaucoup trop</span> cher pour ce que c'est.",en:"In my opinion, it's way too expensive for what it is."},
+    {fr:"<span class='hl'>Je vois ce que tu veux dire</span>, mais <span class='hl'>je ne suis pas d'accord</span>.",en:"I see what you mean, but I disagree."},
+    {fr:"<span class='hl'>Ça dépend</span> du contexte. <span class='hl'>On verra</span> comment ça évolue.",en:"It depends on the context. We'll see how it develops."},
+    {fr:"<span class='hl'>Je ne suis pas sûr(e)</span>. <span class='hl'>Peut-être</span>, mais il faut réfléchir.",en:"I'm not sure. Maybe, but we need to think about it."},
+    {fr:"<span class='hl'>En plus</span>, c'est pratique. <span class='hl'>Notamment</span> pour les gens qui habitent loin.",en:"Besides, it's practical. Especially for people who live far away."},
+    {fr:"<span class='hl'>Toutefois</span>, il y a des inconvénients. <span class='hl'>En revanche</span>, les avantages sont nombreux.",en:"However, there are drawbacks. On the other hand, the advantages are many."},
+    {fr:"<span class='hl'>Je pense</span> que c'est une bonne idée, mais <span class='hl'>ça dépend</span> des circonstances.",en:"I think it's a good idea, but it depends on the circumstances."},
+    {fr:"<span class='hl'>Par ailleurs</span>, il faut tenir compte du budget. <span class='hl'>C'est pas donné</span>.",en:"Moreover, we need to factor in the budget. It's not cheap."},
+    {fr:"<span class='hl'>Même si</span> c'est difficile, ça <span class='hl'>vaut le coup</span> d'essayer.",en:"Even if it's difficult, it's worth trying."},
+    {fr:"<span class='hl'>C'est clair</span> que ça vaut le coup — <span class='hl'>ça se tient</span> complètement.",en:"Obviously it's worth it — it makes complete sense."},
+  ]},
+  {cat:"emotion",tag:"Emotions",items:[
+    {fr:"<span class='hl'>C'est génial</span> ! <span class='hl'>Je suis content(e) pour toi</span> — tu le mérites.",en:"That's great! I'm happy for you — you really deserve it."},
+    {fr:"<span class='hl'>C'est fou</span>. <span class='hl'>Sérieux ?</span> Je n'arrive pas à y croire.",en:"That's crazy. Seriously? I can't believe it."},
+    {fr:"<span class='hl'>Quel dommage</span>. <span class='hl'>Je suis dégoûté(e)</span> — j'attendais ça depuis longtemps.",en:"What a shame. I'm so disappointed — I'd been looking forward to it."},
+    {fr:"<span class='hl'>Ça me fait plaisir</span> de te voir. <span class='hl'>Tu m'étonnes</span>, c'est rare qu'on se croise !",en:"It makes me happy to see you. Tell me about it — we rarely cross paths!"},
+    {fr:"<span class='hl'>C'est n'importe quoi</span> ! <span class='hl'>Pas question</span> d'accepter ça.",en:"That's ridiculous! No way we're accepting that."},
+    {fr:"<span class='hl'>C'est chouette</span> comme endroit. <span class='hl'>Ça me fait plaisir</span> qu'on soit venus ici.",en:"It's a lovely spot. I'm really glad we came here."},
+    {fr:"<span class='hl'>Je croise les doigts</span> pour toi. <span class='hl'>J'ai hâte</span> d'avoir des nouvelles.",en:"Fingers crossed for you. I can't wait to hear the news."},
+    {fr:"<span class='hl'>Encore heureux</span> qu'il a prévenu ! C'est pas toujours le cas.",en:"Of course he let us know! That's not always the case."},
+    {fr:"<span class='hl'>C'est terrible</span> ce qui s'est passé. <span class='hl'>Je suis dégoûté(e)</span> pour eux.",en:"What happened is awful. I feel terrible for them."},
+    {fr:"<span class='hl'>Je suis content(e)</span> que tout se soit bien terminé. <span class='hl'>Quel soulagement</span>.",en:"I'm glad everything ended well. What a relief."},
+  ]},
+  {cat:"agreement",tag:"Agreement",items:[
+    {fr:"— <span class='hl'>Tu as raison</span>. Il faut agir maintenant.",en:"— You're right. We need to act now."},
+    {fr:"— <span class='hl'>Je ne suis pas d'accord</span>. <span class='hl'>À mon avis</span>, c'est trop risqué.",en:"— I disagree. In my opinion, it's too risky."},
+    {fr:"— <span class='hl'>Fais comme tu veux</span>, mais ça ne va pas marcher.",en:"— Do what you want, but it won't work."},
+    {fr:"— <span class='hl'>Ça marche</span> pour moi. <span class='hl'>T'es sûr(e)</span> que ça te convient ?",en:"— That works for me. Are you sure it works for you?"},
+    {fr:"— <span class='hl'>Exactement</span> ! <span class='hl'>C'est clair</span>, on est sur la même longueur d'onde.",en:"— Exactly! Obviously, we're on the same wavelength."},
+    {fr:"— <span class='hl'>Pas encore</span> décidé. <span class='hl'>On verra</span> demain.",en:"— Haven't decided yet. We'll see tomorrow."},
+    {fr:"— <span class='hl'>Je vois ce que tu veux dire</span>, mais je reste sur ma position.",en:"— I see what you mean, but I still stand by my position."},
+    {fr:"— <span class='hl'>D'accord</span>. <span class='hl'>Ça me convient</span> tout à fait.",en:"— Fair enough. That suits me perfectly."},
+    {fr:"— <span class='hl'>Ça se tient</span>. <span class='hl'>Je suis preneur/preneuse</span>.",en:"— That makes sense. I'm interested."},
+    {fr:"— <span class='hl'>Bien sûr</span> ! <span class='hl'>Ça marche</span>, on fait comme ça.",en:"— Of course! That works, let's go with that."},
+  ]},
+  {cat:"social",tag:"Social",items:[
+    {fr:"— <span class='hl'>Enchanté(e)</span> ! <span class='hl'>On s'est déjà croisés</span>, non ?",en:"— Nice to meet you! Haven't we met before?"},
+    {fr:"— <span class='hl'>Désolé(e) du retard</span> — la circulation était horrible.",en:"— Sorry I'm late — the traffic was awful."},
+    {fr:"— <span class='hl'>C'est très joli chez toi</span>. J'adore la déco.",en:"— Your place is lovely. I love the decor."},
+    {fr:"— <span class='hl'>C'est délicieux</span> ! Tu as fait ça toi-même ?",en:"— It's delicious! Did you make this yourself?"},
+    {fr:"— <span class='hl'>Je vais y aller</span>. <span class='hl'>Prends soin de toi</span> — <span class='hl'>à bientôt</span> !",en:"— I should get going. Take care — see you soon!"},
+    {fr:"— <span class='hl'>Faudra qu'on remette ça</span>. C'était vraiment sympa.",en:"— We should do this again. It was really lovely."},
+    {fr:"<span class='hl'>Ça fait longtemps</span> ! Tu vas bien ? Raconte-moi tout.",en:"Long time no see! How are you? Tell me everything."},
+    {fr:"<span class='hl'>Prends soin de toi</span> et <span class='hl'>envoie-moi un message</span> quand tu rentres.",en:"Take care and text me when you get home."},
+    {fr:"— <span class='hl'>À plus</span> ! <span class='hl'>On se tient au courant</span>.",en:"— See you later! We'll keep in touch."},
+    {fr:"<span class='hl'>C'est chouette</span> de tous se retrouver. <span class='hl'>Ça me fait plaisir</span>.",en:"It's lovely that we're all getting together. It makes me really happy."},
+  ]},
+  {cat:"time",tag:"Time & frequency",items:[
+    {fr:"Je fais du sport <span class='hl'>quelquefois</span> le matin, mais pas <span class='hl'>toujours</span>.",en:"I sometimes do sport in the morning, but not always."},
+    {fr:"<span class='hl'>Depuis</span> qu'il a déménagé, on se voit moins souvent.",en:"Since he moved, we see each other less often."},
+    {fr:"Il habite ici <span class='hl'>depuis</span> trois ans et il apprend <span class='hl'>encore</span> le français.",en:"He's been living here for three years and he's still learning French."},
+    {fr:"<span class='hl'>Durant</span> la réunion, personne n'a dit un mot.",en:"During the meeting, nobody said a word."},
+    {fr:"Elle est <span class='hl'>toujours</span> en retard — <span class='hl'>encore</span> ce matin !",en:"She's always late — again this morning!"},
+    {fr:"Je l'appelle <span class='hl'>depuis</span> une heure mais il ne répond <span class='hl'>pas encore</span>.",en:"I've been calling him for an hour but he still hasn't answered."},
+    {fr:"<span class='hl'>Quelquefois</span> je me demande si j'ai fait le bon choix.",en:"Sometimes I wonder whether I made the right choice."},
+    {fr:"<span class='hl'>Durant</span> les vacances, on mange <span class='hl'>toujours</span> trop.",en:"During the holidays, we always eat too much."},
+    {fr:"<span class='hl'>Encore</span> du café ? Non merci, j'en ai déjà eu deux.",en:"More coffee? No thanks, I've already had two."},
+    {fr:"<span class='hl'>Depuis</span> qu'elle a changé de boulot, elle est <span class='hl'>toujours</span> de bonne humeur.",en:"Since she changed jobs, she's always in a good mood."},
+  ]},
+  {cat:"fillers",tag:"Fillers & flow",items:[
+    {fr:"C'est <span class='hl'>genre</span> impossible — il y avait <span class='hl'>beaucoup trop</span> de monde.",en:"It was like impossible — there were way too many people."},
+    {fr:"<span class='hl'>De toute façon</span>, c'est trop tard pour changer d'avis.",en:"Anyway, it's too late to change your mind."},
+    {fr:"<span class='hl'>En plus</span>, il n'a même pas dit merci. <span class='hl'>C'est n'importe quoi</span>.",en:"Besides, he didn't even say thank you. That's ridiculous."},
+    {fr:"<span class='hl'>Notamment</span>, il faut penser aux coûts. <span class='hl'>Par ailleurs</span>, le timing est mauvais.",en:"In particular, we need to think about costs. Moreover, the timing is bad."},
+    {fr:"<span class='hl'>En revanche</span>, la qualité est excellente. Ça vaut quand même le coup.",en:"On the other hand, the quality is excellent. It's still worth it."},
+    {fr:"Il est <span class='hl'>genre</span> super stressé. <span class='hl'>Toutefois</span>, il gère bien.",en:"He's like super stressed. However, he's handling it well."},
+    {fr:"<span class='hl'>Même si</span> c'est compliqué, on trouve <span class='hl'>toujours</span> une solution.",en:"Even if it's complicated, we always find a solution."},
+    {fr:"<span class='hl'>Si seulement</span> j'avais su avant ! <span class='hl'>De toute façon</span>, c'est fait.",en:"If only I'd known before! Anyway, it's done now."},
+    {fr:"<span class='hl'>Comme si</span> c'était facile ! <span class='hl'>En plus</span>, personne ne m'a aidé.",en:"As if it were easy! Besides, nobody helped me."},
+    {fr:"C'est <span class='hl'>beaucoup trop</span> pour moi. <span class='hl'>Notamment</span> en ce moment.",en:"It's way too much for me. Especially right now."},
+  ]},
+  {cat:"network",tag:"Networking",items:[
+    {fr:"— <span class='hl'>Tu fais quoi dans la vie ?</span> Tu es dans quel secteur ?",en:"— What do you do for work? What sector are you in?"},
+    {fr:"— <span class='hl'>On s'est déjà croisés</span> ? Je crois que c'était à la conférence.",en:"— Haven't we met before? I think it was at the conference."},
+    {fr:"— <span class='hl'>J'ai beaucoup aimé ta présentation</span>. Le sujet était vraiment intéressant.",en:"— I really liked your presentation. The topic was fascinating."},
+    {fr:"— <span class='hl'>Je peux prendre ton contact ?</span> Je serais ravi(e) qu'on se reparle.",en:"— Can I get your contact? I'd love for us to speak again."},
+    {fr:"— <span class='hl'>Je suis intéressé(e)</span> par ce que tu fais. <span class='hl'>Ça te dit</span> de prendre un café ?",en:"— I'm interested in what you do. Do you fancy grabbing a coffee?"},
+    {fr:"— <span class='hl'>Ça marche</span>, je t'envoie un message cette semaine.",en:"— Sounds good, I'll send you a message this week."},
+    {fr:"— <span class='hl'>Enchanté(e)</span>. On devrait se retrouver dans un cadre plus informel.",en:"— Nice to meet you. We should meet up somewhere more informal."},
+    {fr:"<span class='hl'>Je viens de</span> lancer mon propre projet — <span class='hl'>je suis preneur/preneuse</span> de conseils.",en:"I've just launched my own project — I'm open to any advice."},
+    {fr:"<span class='hl'>En plus</span>, on travaille dans des domaines proches. <span class='hl'>Ça se tient</span> qu'on collabore.",en:"Besides, we work in similar fields. It makes sense for us to collaborate."},
+    {fr:"— <span class='hl'>Tu fais quoi dans la vie ?</span> — Je suis dans le marketing. Et toi ?",en:"— What do you do? — I'm in marketing. And you?"},
+  ]},
+  {cat:"compare",tag:"Comparisons",items:[
+    {fr:"<span class='hl'>Même si</span> c'est risqué, ça vaut la peine d'essayer.",en:"Even if it's risky, it's worth trying."},
+    {fr:"Il se comporte <span class='hl'>comme si</span> tout était normal. C'est bizarre.",en:"He's acting as if everything is normal. It's strange."},
+    {fr:"<span class='hl'>Si seulement</span> on avait plus de temps — on aurait tout fini.",en:"If only we'd had more time — we could have finished everything."},
+    {fr:"C'est <span class='hl'>beaucoup trop</span> compliqué. Il doit y avoir une solution plus simple.",en:"It's way too complicated. There must be a simpler solution."},
+    {fr:"<span class='hl'>En revanche</span>, l'autre option est moins chère. <span class='hl'>Ça dépend</span> de tes priorités.",en:"On the other hand, the other option is cheaper. It depends on your priorities."},
+    {fr:"<span class='hl'>Même si</span> je comprends son point de vue, <span class='hl'>je ne suis pas d'accord</span>.",en:"Even if I understand his point of view, I disagree."},
+    {fr:"<span class='hl'>Si seulement</span> elle avait dit quelque chose plus tôt !",en:"If only she had said something earlier!"},
+    {fr:"<span class='hl'>Comme si</span> j'avais le temps de tout faire moi-même !",en:"As if I had the time to do everything myself!"},
+    {fr:"<span class='hl'>Même si</span> c'est cher, c'est un investissement. <span class='hl'>Ça vaut le coup</span>.",en:"Even if it's expensive, it's an investment. It's worth it."},
+    {fr:"<span class='hl'>Toutefois</span>, <span class='hl'>même si</span> on change de plan, l'objectif reste le même.",en:"However, even if we change the plan, the goal stays the same."},
+  ]},
+];
+
+// strip html tags for plain text display
+function strip(html){ return html.replace(/<[^>]*>/g,''); }
+
+let revealed = new Set();
+let cur = 'all';
+let mode = 'fr'; // 'fr' = show French, reveal English. 'en' = show English, reveal French
+
+function setMode(m){
+  mode = m;
+  revealed.clear();
+  document.getElementById('btn-fr').classList.toggle('on', m==='fr');
+  document.getElementById('btn-en').classList.toggle('on', m==='en');
+  renderCards();
+}
+
+function resetAll(){
+  revealed.clear();
+  renderCards();
+}
+
+function updateStats(){
+  const cards = document.querySelectorAll('.card');
+  let rev = 0;
+  cards.forEach(c=>{ if(c.dataset.rev==='1') rev++; });
+  document.getElementById('s-rev').textContent = rev;
+  document.getElementById('s-left').textContent = cards.length - rev;
+}
+
+function renderFilters(){
+  const bar = document.getElementById('filters');
+  bar.innerHTML = '';
+  CATS.forEach(c=>{
+    const b = document.createElement('button');
+    b.className = 'fbtn' + (c.id===cur ? ' on' : '');
+    b.textContent = c.label;
+    b.onclick = ()=>{ cur=c.id; renderFilters(); renderCards(); };
+    bar.appendChild(b);
+  });
+}
+
+function renderCards(){
+  const container = document.getElementById('cards');
+  container.innerHTML = '';
+  const groups = cur==='all' ? DATA : DATA.filter(d=>d.cat===cur);
+  groups.forEach(group=>{
+    const lbl = document.createElement('p');
+    lbl.className = 'group-label';
+    lbl.textContent = group.tag.toUpperCase();
+    container.appendChild(lbl);
+
+    group.items.forEach((item,i)=>{
+      const id = group.cat+'-'+i;
+      const isDone = revealed.has(id);
+
+      // In fr mode: show French (with highlights), reveal plain English
+      // In en mode: show plain English, reveal French (with highlights)
+      const primaryHTML = mode==='fr' ? item.fr : strip(item.en);
+      const revealHTML  = mode==='fr' ? strip(item.en) : item.fr;
+      const primaryBadge = mode==='fr'
+        ? "<span class='badge badge-fr'>FR</span>"
+        : "<span class='badge badge-en'>EN</span>";
+      const revealBadge = mode==='fr'
+        ? "<span class='badge badge-en'>EN</span>"
+        : "<span class='badge badge-fr'>FR</span>";
+
+      const card = document.createElement('div');
+      card.className = 'card' + (isDone ? ' done' : '');
+      card.dataset.rev = isDone ? '1' : '0';
+
+      card.innerHTML = primaryBadge +
+        `<div class="primary">${primaryHTML}</div>` +
+        (isDone
+          ? `<div class="reveal">${revealBadge} ${revealHTML}</div>`
+          : `<div class="tap">Tap to reveal</div>`);
+
+      card.addEventListener('click', ()=>{
+        if(!revealed.has(id)){
+          revealed.add(id);
+          card.classList.add('done');
+          card.dataset.rev = '1';
+          card.innerHTML = primaryBadge +
+            `<div class="primary">${primaryHTML}</div>` +
+            `<div class="reveal">${revealBadge} ${revealHTML}</div>`;
+          updateStats();
+        }
+      });
+      container.appendChild(card);
+    });
+  });
+  updateStats();
+}
+
+renderFilters();
+renderCards();
+</script>
+</body>
+</html>
